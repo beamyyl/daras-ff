@@ -1,3 +1,32 @@
+# Unreleased
+
+Bugfixes:
+* Fixed KDE Plasma version detection picking up a stale session file that belongs to a different major version than the running session. (#2698, DE, Linux)
+* Fixed the `appimage` package count missing AppImages that are installed without a file name extension. They are recognized by the AppImage magic at offset 8 now, which is what the spec requires instead of the extension. (#2809, Packages, Linux)
+* Fixed format string truncation, padding and substrings counting bytes instead of characters, which cut multi-byte UTF-8 characters in half. (#2795, General)
+* Fixed building with kernel headers older than Linux 6.6, where the nouveau GPU detection used UAPI types that did not exist yet. (GPU, Linux)
+* Fixed building on Linux when neither libdrm nor the kernel DRM headers are installed. (#2766, GPU, Linux)
+* Fixed building with dconf enabled but gio disabled (`-DENABLE_GIO=OFF`). (General)
+* Fixed division by zero when calculating disk I/O rates over a sub-millisecond sampling interval. (Top)
+* Fixed missing range validation on `--temp-ndigits`, `--percent-ndigits`, `--fraction-ndigits`, and `--freq-ndigits`. (General)
+* Fixed Linux CPU temperature detection for `x86_pkg_temp` thermal zones and `cputemp.*` `tempSensor` values. (CPU, Linux)
+* Fixed `top` module falsely reporting a `showTypes` mismatch when preparation was skipped (e.g., with `condition.succeeded`). (Top)
+* Fixed NVMe temperature detection failing when the drive's hwmon index is 10 or higher. (PhysicalDisk, Linux)
+* Fixed duplicate GPU entries on NetBSD when a `/dev/pciN` node cannot be opened. (#2786, GPU, NetBSD)
+* Fixed undefined behavior from loading a `uint32_t` at a misaligned address in base64 encoding. (Base64)
+* Fixed `--gen-config` writing the default `"symbol": "background"` of the Colors module as `"block"` in a full config, which changed the printed colors. (Colors)
+* Fixed building when `utmpx.h` is unavailable. (Users, Linux)
+* Fixed linking with LLD in the `dynamic` and `static` `BINARY_LINK_TYPE` modes, by linking libxcb and libX11 explicitly instead of relying on `--copy-dt-needed-entries`. (CMake)
+* Fixed foot terminal font detection when `font` is written with whitespace around `=` in `foot.ini`, which made the module report the built-in `monospace (8pt)` fallback. (#2801, TerminalFont, Linux)
+
+Features:
+* Added the `PowerProfile` module, printing the active OS power profile. (PowerProfile)
+    * It retrieves the profile from the ACPI `platform_profile` class (falling back to the cpufreq energy performance preference) on Linux, Low Power Mode on macOS, the active power scheme plus the Windows 11 power overlay on Windows, and `hw.perfpolicy` on OpenBSD.
+* Added SATA/SAS disk temperature detection on Linux via the `drivetemp` hwmon driver. (PhysicalDisk, Linux)
+* Added CPU and GPU max frequency and temperature detection on Apple M6. (CPU / GPU, macOS)
+* Added friendly names for virtual disks on Linux, so they are listed by name instead of `dm-0`, `md0` or `zd0`. (PhysicalDisk, Linux)
+    * Device mapper devices take their name from `/sys/block/<dev>/dm/name` (`pve-data`, `cryptroot`), and any virtual disk still unnamed is matched by device number against the device node symlinks in `/dev/mapper`, `/dev/md` and `/dev/zvol` (`data`, `rpool/vm-100-disk-0`).
+
 # 2.72.0
 
 Changes:
@@ -23,6 +52,7 @@ Changes:
 * Redhat Virtio GPUs are now reported as integrated instead of discrete. (GPU, Linux)
 
 Bugfixes:
+* Fixed the interactive config generator saving the small logo as a logo source. (#2758, Logo)
 * Fixed libc version detection on FreeBSD without binutils installed, and on DragonFly BSD. (Libc, FreeBSD / DragonFly)
 * Fixed CPU cache detection failing entirely when any CPU is offline. (#2736, CPUCache, Linux)
 * Fixed the scale factor of rotated monitors on Wayland, e.g. a 1920x1200 monitor rotated by 90 degrees at scale 1 being reported as `@ 1.59x`. (Display, Linux)
@@ -31,6 +61,7 @@ Bugfixes:
 * Fixed out-of-bounds reads when parsing malformed CTA-861 EDID extensions. (General)
 * Fixed the init system executable path being truncated on platforms where POSIX `basename()` modifies its argument. (InitSystem, Linux)
 * Fixed undefined behavior from passing negative `char` values to ctype functions. (General)
+* Fixed OS detection failed when `TARGET_DIR_ETC` is set on FreeBSD. (OS, FreeBSD)
 
 Logos:
 * Updated the CuerdOS logo and colors (#2712)
