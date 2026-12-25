@@ -87,12 +87,26 @@ jobs:
       contents: read
     uses: ./.github/workflows/build-macos-hosts.yml
 
-  omnios-amd64:
+  ios:
     needs: no-features-test
-    name: OmniOS-amd64
+    name: ${{ matrix.system-name }}-aarch64
     permissions:
       contents: read
-    uses: ./.github/workflows/build-omnios-amd64.yml
+    strategy:
+      matrix:
+        system-name:
+          - iOS
+          - tvOS
+    uses: ./.github/workflows/build-ios.yml
+    with:
+      system-name: ${{ matrix.system-name }}
+
+  openindiana-amd64:
+    needs: no-features-test
+    name: OpenIndiana-amd64
+    permissions:
+      contents: read
+    uses: ./.github/workflows/build-openindiana-amd64.yml
 
   solaris-amd64:
     needs: no-features-test
@@ -128,6 +142,13 @@ jobs:
     permissions:
       contents: read
     uses: ./.github/workflows/build-haiku-amd64.yml
+
+  hurd-amd64:
+    needs: no-features-test
+    name: GNU/Hurd-amd64
+    permissions:
+      contents: read
+    uses: ./.github/workflows/build-hurd-amd64.yml
 
   windows-hosts:
     needs: no-features-test
@@ -182,12 +203,14 @@ jobs:
       - musl-amd64
       - android
       - macos-hosts
+      - ios
       - freebsd-amd64
       - openbsd-amd64
       - netbsd-amd64
       - solaris-amd64
-      - omnios-amd64
+      - openindiana-amd64
       - haiku-amd64
+      - hurd-amd64
       - windows-hosts
     permissions:
       contents: write

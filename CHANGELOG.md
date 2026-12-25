@@ -1,6 +1,82 @@
 # Unreleased
 
+Features:
+* Added CPU and GPU temperature detection from Apple Silicon SMC hwmon sensors for Aurora Linux. (CPU / GPU, Linux)
+
 Bugfixes:
+* Fixed CPU temperature detection on Linux accepting out-of-range or non-finite hwmon readings, and ignoring valid `tempN_input` channels when `temp1_input` is missing or invalid. (CPU, Linux)
+* Fixed GPU temperature detection on Linux giving up after the first hwmon directory, and `gpu_busy_percent` reporting `0%` instead of an unknown value when unreadable or outside 0..100. (GPU, Linux)
+* Fixed per-core CPU usage on Windows being listed in reverse core order with the perflib method, which also made `{max-index}` and `{min-index}` report the wrong core. (CPUUsage, Windows)
+* Fixed CPU usage on Windows systems with more than 64 logical processors only reporting the processors of the calling thread's processor group, by querying every processor group. (CPUUsage, Windows)
+* Fixed a regression from 2.73.0 where `logo.source` paths relying on `~` or environment variable expansion failed on Android builds that link `libandroid-wordexp`, making the Logo module fall back to the detected distro logo. (#2869, Logo, Android)
+* Fixed format strings dropping combining marks at the last visible column and adding an unnecessary ellipsis. (#2866, General)
+* Fixed `{march}` reporting `unknown` instead of `x86_64-v1` on older CPUs with SSE2 but no XSAVE, such as the Core 2 Duo. (#1529, CPU)
+* Fixed MediaTek and Ralink routers reporting the board name instead of the CPU model, e.g. `archer-c6u-v1` instead of `MT7621`. (#1529, CPU, Linux)
+* Fixed sizes just below a prefix boundary being printed as `1024.00 KiB` instead of `1.00 MiB` after rounding, which with `display.size.ndigits: 0` affected everything from 1023.5 up. (#2842, General)
+* Fixed TrueNAS 27 showing the Debian logo, since its `/etc/os-release` now reports `ID=truenas`. (#2847, Logo)
+* Fixed a monochrome percentage bar being colored one band higher than the number next to it when the value is exactly the `green` or `yellow` threshold, e.g. yellow instead of green at 50%. (#2841, General)
+* Fixed numbers printed in scientific notation being cut short, e.g. `1e-10` printed as `1e-`. (#2845, General)
+* Fixed missing CPU model and frequency on m68k. (#1529, CPU, Linux)
+* Fixed WSL virtiofs mounts (`.wslconfig` `virtiofs=true`) not being shown by the Disk module. (#2854, Disk, Linux)
+* Fixed a regression from 2.70.0 where FAT32, exFAT and UDF volumes, such as USB drives, SD cards and DVDs, were not shown. CDFS volumes are shown again as well. (Disk, Windows)
+* Fixed the total number of files being cut to 32 bits, e.g. `705032704` instead of `5000000000`. This affected APFS and ZFS volumes with a lot of free space. (Disk)
+* Fixed a regression from 2.62.0 where `namePrefix` hid the disks matching the prefix and showed all others. (PhysicalDisk, macOS)
+* Fixed format placeholders `{5}` to `{8}` swapping received and sent values. They now follow the documented order: `rx-bytes`, `tx-bytes`, `rx-packets`, `tx-packets`. (#2853, NetIO)
+* Fixed time remaining missing on batteries that report energy (`energy_now` / `power_now`) instead of charge, as the ACPI driver does when the firmware reports in mWh. A rate close to zero no longer overflows into a bogus time either. (#2852, Battery, Linux)
+* Fixed `percent.green` and `percent.yellow` in JSON configs silently treating non-integer values and integers above `INT32_MAX` (such as `4294967296`) as `0`. (General)
+* Fixed Nix user packages not being detected on macOS when the profile is at `$XDG_STATE_HOME/nix/profile` (`use-xdg-base-directories`), and fixed them being counted twice on Linux when `~/.nix-profile` points to the same profile. (Packages, macOS / Linux)
+* Fixed song length, progress and cover art missing for MPRIS players that send title, artist, album and url first, such as mpv with mpv-mpris. This also made `logo.source: "media-cover"` show no cover for them. (#2870, Media, Linux)
+* Fixed building on FreeBSD 15.2. (GPU, FreeBSD)
+* Fixed CMake picking up a Lua older than 5.3 when `ENABLE_LUA` is enabled, which failed to compile. Lua 5.3 or newer is now required. (CMake)
+* Fixed negative values that round to zero being printed with a minus sign, e.g. `-0.00` instead of `0.00`. (General)
+* Fixed Chocolatey package counting when its directory spans multiple batches. (#2839, Packages, Windows)
+* Overall LocalIP detection fixes and improvements
+    * Fixed `defaultRouteOnly` and `is-default-route` selecting the wrong interface for IPv4 and IPv6 on Linux by considering only unicast routes from the main routing table. (Linux)
+    * Fixed `defaultRouteOnly` and `is-default-route` on BSD, macOS, iOS, tvOS and SunOS by requesting exact `/0` routes and validating routing socket responses. (BSD / Apple / SunOS)
+    * Fixed `defaultRouteOnly` and `is-default-route` on Haiku by validating route flags, interface state and source addresses, and selecting the best default route. (Haiku)
+    * Fixed `defaultRouteOnly` and `is-default-route` on GNU/Hurd by parsing dotted-decimal `/proc/route` addresses, checking route flags, interface state and metric, and reporting the preferred IPv4 source address. (GNU/Hurd)
+    * Fixed showing the interface index embedded in link-local IPv6 addresses on NetBSD and OpenBSD. (NetBSD / OpenBSD)
+    * Fixed reporting invalid MAC addresses for interfaces whose link-layer address is missing or not a 6-byte Ethernet address.
+    * Fixed prefix length detection when an interface has no netmask or a truncated one, and printing `/0` for zero netmasks instead of omitting the prefix.
+    * Fixed selecting tentative, duplicated, optimistic or detached IPv6 addresses over usable ones, and falling back to such addresses when no usable address exists. Deprecated and temporary addresses are now used only as a fallback, after preferred-source, global, unique-local and link-local addresses.
+    * Fixed Windows IPv6 address selection not following the same rules as other platforms: deprecated and random-suffix temporary addresses are now used only as a fallback, unusable addresses are skipped, and automatic mode picks the highest-ranked address instead of the first one returned by the system. (Windows)
+    * Fixed IPv6 type detection on Linux ignoring interface names and the flags of non-global addresses from `/proc/net/if_inet6`. (Linux)
+    * Fixed `{speed}` on BSD and macOS treating non-Ethernet media as Ethernet, and now using the system baudrate table where available instead of a hard-coded subtype switch. (BSD / macOS)
+* Fixed building when the Vulkan or OpenCL loader is installed without its headers, as with `vulkan-icd-loader` and `ocl-icd` on Arch Linux. The library is now treated as missing. (Vulkan / OpenCL, Linux)
+* Fixed the JSON schema offering `general.escapeBedrock`, which was removed and makes fastfetch reject the config, and the help listing the removed `--wmi-timeout` option. (General)
+* Fixed outdated defaults of `display.disableLinewrap`, `display.hideCursor` and `disk.showReadOnly` in the JSON schema, and of `--disable-linewrap`, `--fraction-ndigits` and `--temp-ndigits` in the help. (General / Disk)
+* Fixed `showType: "ipv6"` finding no DNS servers when `/etc/resolv.conf` only lists the local stub of `systemd-resolved` or NetworkManager. (DNS, Linux)
+
+Logos:
+* Added Fedora Aurora
+* Added Zinnia (#2472)
+* Updated the Oreon OS logo (#2632)
+
+# 2.73.1
+
+* Added Android support to the `PowerProfile` module, printing whether Battery Saver is on. (PowerProfile, Android)
+
+Bugfixes:
+* Fixed building with kernel headers older than 6.19. (#2834, NPU, Linux)
+* Fixed the module printing a dangling ` - ` when the memory type is unavailable. (PhysicalMemory, iOS)
+* Fixed Linux brightness detection probing non-display I2C adapters such as AMDGPU SMU buses, which could freeze the system. (#2832, Brightness, Linux)
+
+# 2.73.0
+
+Features:
+* Added the `NPU` module, printing the model, core count and maximum frequency of Neural Processing Units. (NPU)
+* Added the `PowerProfile` module, printing the active OS power profile. (PowerProfile)
+* Added SATA/SAS disk temperature detection on Linux via the `drivetemp` hwmon driver. (PhysicalDisk, Linux)
+* Added CPU and GPU max frequency and temperature detection on Apple M6. (CPU / GPU, macOS)
+* Added friendly names for virtual disks on Linux, so they are listed by name instead of `dm-0`, `md0` or `zd0`. (PhysicalDisk, Linux)
+* Improved the French and Japanese names of several modules. (L10n)
+* Added iOS, iPadOS and tvOS support, for jailbroken devices. (iOS / tvOS)
+* Added NetBSD sh version detection (Shell, NetBSD)
+
+Bugfixes:
+* Fixed a crash when spawning processes on macOS 26 or iOS / tvOS releases before 27 with a binary built against the 27 SDK, where `pipe2` is a weak import and NULL at runtime. (#2750, Processing, macOS / iOS)
+* Fixed the `pipe()` fallback not setting `FD_CLOEXEC` on the pipe descriptors. (Processing)
+* Fixed the pacman package count when `DBPath` or `RootDir` is set through `Include` in `pacman.conf`. (#2827, Packages, Linux)
 * Fixed KDE Plasma version detection picking up a stale session file that belongs to a different major version than the running session. (#2698, DE, Linux)
 * Fixed the `appimage` package count missing AppImages that are installed without a file name extension. They are recognized by the AppImage magic at offset 8 now, which is what the spec requires instead of the extension. (#2809, Packages, Linux)
 * Fixed format string truncation, padding and substrings counting bytes instead of characters, which cut multi-byte UTF-8 characters in half. (#2795, General)
@@ -18,14 +94,30 @@ Bugfixes:
 * Fixed building when `utmpx.h` is unavailable. (Users, Linux)
 * Fixed linking with LLD in the `dynamic` and `static` `BINARY_LINK_TYPE` modes, by linking libxcb and libX11 explicitly instead of relying on `--copy-dt-needed-entries`. (CMake)
 * Fixed foot terminal font detection when `font` is written with whitespace around `=` in `foot.ini`, which made the module report the built-in `monospace (8pt)` fallback. (#2801, TerminalFont, Linux)
-
-Features:
-* Added the `PowerProfile` module, printing the active OS power profile. (PowerProfile)
-    * It retrieves the profile from the ACPI `platform_profile` class (falling back to the cpufreq energy performance preference) on Linux, Low Power Mode on macOS, the active power scheme plus the Windows 11 power overlay on Windows, and `hw.perfpolicy` on OpenBSD.
-* Added SATA/SAS disk temperature detection on Linux via the `drivetemp` hwmon driver. (PhysicalDisk, Linux)
-* Added CPU and GPU max frequency and temperature detection on Apple M6. (CPU / GPU, macOS)
-* Added friendly names for virtual disks on Linux, so they are listed by name instead of `dm-0`, `md0` or `zd0`. (PhysicalDisk, Linux)
-    * Device mapper devices take their name from `/sys/block/<dev>/dm/name` (`pve-data`, `cryptroot`), and any virtual disk still unnamed is matched by device number against the device node symlinks in `/dev/mapper`, `/dev/md` and `/dev/zvol` (`data`, `rpool/vm-100-disk-0`).
+* Fixed the `discoverable` and `connectable` fields of a Bluetooth radio being read uninitialized when BlueZ does not report them, e.g. when `bluetoothd` is not running. (BluetoothRadio, Linux)
+* Fixed the preferred resolution and refresh rate read from EDID skipping the preferred timing when its pixel clock is a multiple of 2.56 MHz, e.g. 3840x2160 @ 60 Hz (537.6 MHz) on several LG monitors or 2560x1440 @ 165 Hz (640 MHz) on several MSI monitors. The display name lookup could also mistake such a timing for a name descriptor. (Display)
+* Fixed the interactive config generator saving the small logo as a logo source. (#2758, Logo)
+* Fixed physical memory devices that udev's DMI database lists without a size being reported as `0 B` on Linux. (PhysicalMemory, Linux)
+* Fixed the `Mac mini` model name being reported as `Mac Mini`. (Host, macOS)
+* Fixed false Ubuntu flavor detection when a desktop session runs without the corresponding flavor settings. (#2798, OS, Linux)
+* Fixed a memory leak of connector properties in DRM display detection. (Display, Linux)
+* Fixed the DRM path being corrupted for every GPU after one without `modalias`. (GPU, Linux)
+* Fixed reading an uninitialized D-Bus iterator when a media player's property reply could not be read, a crash on media URLs without `/` (e.g. `spotify:track:...`), and a leaked D-Bus reply. (Media, Linux)
+* Fixed `LANG=C.*` not being recognized when spawning processes. (Processing, Linux)
+* Fixed an out-of-bounds read on an Armbian `PRETTY_NAME` without a version. (OS, Linux)
+* Fixed an unbounded copy of the interface name and unterminated 32-byte SSIDs in ioctl Wi-Fi detection. (Wifi, Linux)
+* Fixed reading past the end of a Guix manifest. (Packages, Linux)
+* Fixed the last Nix package not being counted, and a failed `nix-store` query being cached as 0. (Packages, Linux)
+* Fixed an infinite loop when counting packages if the last directory entry is skipped. (Packages, Windows)
+* Fixed stack buffer overflows when loading libraries from, or listing, long paths. (Windows)
+* Fixed a crash on a module gated on `condition.succeeded` without a `type`. (Config)
+* Fixed `ffThreadJoin` passing an out-of-range `tv_nsec` to `pthread_timedjoin_np`. (General, Unix)
+* Fixed `ffStrbufRemoveS` looping forever on an empty string. (General)
+* Fixed base64 encoding reading one byte past the input. (Base64)
+* Fixed reading past the end of a logo on an incomplete escape sequence or a full name list. (Logo)
+* Fixed fastfetch being killed by SIGPIPE when a server closes the connection, and `Content-Length` values above 4 GiB wrapping round; `Content-Length` is ignored for chunked responses. (Networking)
+* Fixed passing NULL to `%s` when the public IP response has no city or country. (PublicIP)
+* Fixed the Debian package section never being set to `utils`. (CMake)
 
 # 2.72.0
 
@@ -52,7 +144,6 @@ Changes:
 * Redhat Virtio GPUs are now reported as integrated instead of discrete. (GPU, Linux)
 
 Bugfixes:
-* Fixed the interactive config generator saving the small logo as a logo source. (#2758, Logo)
 * Fixed libc version detection on FreeBSD without binutils installed, and on DragonFly BSD. (Libc, FreeBSD / DragonFly)
 * Fixed CPU cache detection failing entirely when any CPU is offline. (#2736, CPUCache, Linux)
 * Fixed the scale factor of rotated monitors on Wayland, e.g. a 1920x1200 monitor rotated by 90 degrees at scale 1 being reported as `@ 1.59x`. (Display, Linux)
